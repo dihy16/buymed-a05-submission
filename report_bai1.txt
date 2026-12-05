@@ -1,0 +1,52 @@
+BÀI 1 
+
+1. Các lỗi sai trong báo cáo nháp
+
+- Báo cáo nháp ghi số dòng dữ liệu trong orders.csv, bỏ qua dòng tiêu đề. Sau khi áp dụng các quy tắc của đề, còn 20 đơn hợp lệ và 30 dòng bị loại.
+- Báo cáo nháp ghi doanh thu 24.470.150 VND do cộng trực tiếp cột amount. Phép cộng gộp cả các dòng trùng, các đơn chưa hoàn tất, đã hủy hoặc đã hoàn tiền, và các dòng có số tiền hoặc tiền tệ không hợp lệ. Cách tính này cũng trộn các đơn vị tiền tệ. Tổng doanh thu đúng phải là 9.582.500 VND.
+- Nhận xét rằng khách hàng có "doanh thu cao nhất" đồng nghĩa với "lợi nhuận cao nhất", và kết luận "nên cấp toàn bộ ngân sách ưu đãi cho khách hàng đó". Em sẽ giải thích cụ thể lỗi sai này ở phần bên dưới.
+
+2. Về lợi nhuận và phân bổ ngân sách ưu đãi:
+Khách hàng có doanh thu cao nhất: Theo revenue_by_customer trong summary.json, khách hàng có customer_id C02 có doanh thu cao nhất, đạt 2.290.000 VND.
+
+Dữ liệu hiện tại thể hiện doanh thu theo đơn hàng và khách hàng nhưng không cung cấp thông tin về giá vốn hàng bán, chi phí phục vụ khách hàng và các chi phí vận hành liên quan. Một khách hàng có doanh thu cao vẫn có thể tạo ra lợi nhuận thấp hoặc thậm chí gây lỗ nếu chi phí gốc quá lớn. Vì vậy, không thể sử dụng doanh thu để thay thế cho lợi nhuận.
+
+
+Dữ liệu hiện tại có thể được sử dụng để đánh giá mức độ đóng góp doanh thu và xác định những khách hàng cần được phân tích thêm. Tuy nhiên, chưa đủ cơ sở để đề xuất phương án phân bổ ngân sách tối ưu. Để đề xuất phương án phân bổ ngân sách, trước tiên, cần xác định mục tiêu của việc phân bổ ngân sách, chẳng hạn như tối đa hóa lợi nhuận, tăng trưởng doanh thu hoặc giữ chân khách hàng.
+Ngay cả khi biết lợi nhuận hiện tại của từng khách hàng, việc phân bổ ngân sách vẫn cần xem xét lợi ích tăng thêm kỳ vọng từ khoản đầu tư. Khách hàng có doanh thu cao nhất trong quá khứ không nhất thiết là khách hàng mang lại hiệu quả đầu tư cao nhất trong tương lai.
+
+Dữ liệu và thông tin cần bổ sung
+- Giá vốn và chi phí vận hành để xác định lợi nhuận.
+- Lịch sử giao dịch: Thời gian mua hàng, tần suất mua và tỷ lệ giữ chân để đánh giá giá trị dài hạn của khách hàng.
+- Dữ liệu đầu tư các chiến dịch trước đây như chi phí marketing, chi phí thu hút và chăm sóc khách hàng và kết quả để đánh giá hiệu quả sử dụng ngân sách.
+- Mục tiêu kinh doanh, tổng ngân sách, thời hạn và các giới hạn phân bổ.
+Sau khi có đủ dữ liệu, doanh nghiệp có thể xây dựng các phương án phân bổ, so sánh lợi ích tăng thêm kỳ vọng và kiểm chứng bằng thử nghiệm có kiểm soát trước khi triển khai trên quy mô lớn.
+
+3. Cách đối chiếu kết quả
+
+Để kiểm chứng tính chính xác của kết quả xử lý, em xây dựng một bộ kiểm thử trong file tests/test_audit.py. Bộ kiểm thử bao gồm các nội dung sau:
+
+1. Kiểm tra tổng số dòng trong clean.csv và excluded.csv bằng số dòng dữ liệu đầu vào. Kiểm tra order_id là duy nhất trong clean.csv và số dòng gốc là duy nhất trong excluded.csv.
+
+2. Đếm số dòng theo từng lý do trong excluded.csv. Dùng các tình huống một dòng vi phạm nhiều quy tắc để kiểm tra thứ tự ưu tiên của lý do loại.
+
+3. Kiểm tra việc quy đổi các đơn hàng USD sang VND theo tỷ giá quy định, đồng thời đảm bảo các đơn hàng có số tiền bằng 0 vẫn được giữ lại nếu đáp ứng các điều kiện hợp lệ.
+
+4. Đối chiếu số lượng đơn hợp lệ, tổng doanh thu và doanh thu của từng khách hàng giữa clean.csv và summary.json.
+
+5. Dùng SQLite tính lại từ data/input/orders.csv dòng nào được giữ, dòng nào bị loại và doanh thu quy đổi của từng đơn hợp lệ. Bộ kiểm thử tự động so từng bản ghi với clean.csv và excluded.csv. Với mỗi dòng bị loại, bộ kiểm thử so cả số dòng gốc, mã đơn và lý do loại.
+
+Kết quả đối chiếu:
+
+Sau khi chạy bộ kiểm thử, tất cả các kiểm tra đều thành công. Kết quả cụ thể như sau:
+
+- Số lượng bản ghi: 50 dòng dữ liệu đầu vào được phân loại thành 20 đơn hàng hợp lệ và 30 dòng bị loại.
+- Kiểm thử đếm theo lý do (test_reason_counts) xác nhận excluded.csv có 5 DUPLICATE, 22 STATUS, 1 MISSING_AMOUNT, 1 NEGATIVE_AMOUNT và 1 CURRENCY. Kiểm thử đối chiếu với SQLite (test_matches_sql) xác nhận số dòng gốc, mã đơn và lý do loại của từng bản ghi đều khớp.
+- Doanh thu: Tổng cột revenue_vnd trong clean.csv và tổng các giá trị trong revenue_by_customer đều bằng 9.582.500 VND, khớp với revenue_vnd trong summary.json.
+- Ví dụ: Đơn O006 được quy đổi chính xác từ 25 USD sang 612.500 VND. Đơn O030 có số tiền bằng 0 VND vẫn được giữ ở lần xuất hiện đầu tiên, trong khi dòng trùng lặp được loại với lý do DUPLICATE.
+- Đối chiếu SQLite cũng xác nhận mã đơn, mã khách hàng và doanh thu sau quy đổi của từng dòng trong clean.csv.
+
+Dựa trên kết quả kiểm thử và đối chiếu độc lập, em xác nhận các file đầu ra nhất quán với nhau và phù hợp với các quy tắc xử lý của đề bài trên bộ dữ liệu được cung cấp.
+
+Chạy lệnh kiểm thử từ thư mục chứa README.md.
+python -B -m unittest discover -s tests -p test_audit.py -v
