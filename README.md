@@ -1,6 +1,6 @@
 # Bài thực hành A05
 
-Chạy các lệnh PowerShell từ thư mục chứa README này. Trong workspace, đó là thư mục `submissions`.
+Chạy các lệnh PowerShell từ thư mục chứa README này.
 
 ## Bài 1 — Đối chiếu doanh thu
 
